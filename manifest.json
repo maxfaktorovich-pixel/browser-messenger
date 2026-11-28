@@ -1,0 +1,17 @@
+{
+  "name": "Браузерный Мессенджер",
+  "short_name": "Мессенджер",
+  "description": "Браузерный мессенджер без сервера",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0e1621",
+  "theme_color": "#5288c1",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235288c1'/%3E%3Cpath fill='white' d='M18 22h28a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H30l-8 8v-8h-4a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
