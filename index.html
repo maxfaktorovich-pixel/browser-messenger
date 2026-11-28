@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Браузерный Мессенджер</title>
+<style>
+:root {
+  --bg: #0e1621;
+  --panel: #17212b;
+  --accent: #5288c1;
+  --text: #ffffff;
+  --text-muted: #8b9bb4;
+  --message-own: #2b5278;
+  --message-other: #182533;
+  --border: #0e1621;
+  --input-bg: #242f3d;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  overflow: hidden;
+}
+.app {
+  display: flex;
+  height: 100vh;
+}
+.sidebar {
+  width: 320px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.header {
+  padding: 16px 20px;
+  background: #1c2733;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.user-info h2 { font-size: 16px; font-weight: 500; }
+.user-info p { font-size: 13px; color: var(--text-muted); }
+.online-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+.online-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.online-user:hover { background: rgba(255,255,255,0.05); }
+.online-user .avatar { width: 36px; height: 36px; font-size: 14px; }
+.online-user .status {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #4caf50;
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  border: 2px solid var(--panel);
+}
+.avatar-wrapper { position: relative; }
+.chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.chat-header {
+  padding: 14px 20px;
+  background: #1c2733;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.message {
+  max-width: 65%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  position: relative;
+  word-wrap: break-word;
+}
+.message.own {
+  align-self: flex-end;
+  background: var(--message-own);
+  border-bottom-right-radius: 4px;
+}
+.message.other {
+  align-self: flex-start;
+  background: var(--message-other);
+  border-bottom-left-radius: 4px;
+}
+.message .meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  text-align: right;
+}
+.message.own .meta { text-align: right; }
+.message.other .meta { text-align: left; }
+.input-area {
+  padding: 12px 20px;
+  background: #1c2733;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+textarea {
+  flex: 1;
+  background: var(--input-bg);
+  border: none;
+  border-radius: 20px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-size: 15px;
+  resize: none;
+  max-height: 120px;
+  outline: none;
+  font-family: inherit;
+}
+button.send {
+  background: var(--accent);
+  border: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: opacity 0.2s;
+}
+button.send:disabled { opacity: 0.5; cursor: not-allowed; }
+.login-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.login-box {
+  background: var(--panel);
+  padding: 40px;
+  border-radius: 16px;
+  width: 360px;
+  text-align: center;
+}
+.login-box h1 { margin-bottom: 8px; font-size: 24px; }
+.login-box p { color: var(--text-muted); margin-bottom: 24px; }
+.login-box input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: none;
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 16px;
+  margin-bottom: 16px;
+  outline: none;
+}
+.login-box button {
+  width: 100%;
+  padding: 14px;
+  background: var(--accent);
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.empty-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 16px;
+  text-align: center;
+  padding: 40px;
+}
+@media (max-width: 768px) {
+  .sidebar { width: 100%; display: none; }
+  .sidebar.open { display: flex; position: absolute; z-index: 50; height: 100%; }
+  .chat { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <h1>Браузерный Мессенджер</h1>
+    <p>Введите ваше имя, чтобы присоединиться к общему чату</p>
+    <input type="text" id="usernameInput" placeholder="Ваше имя" maxlength="20" autofocus>
+    <button onclick="joinChat()">Присоединиться</button>
+  </div>
+</div>
+
+<div class="app" id="app" style="display:none">
+  <div class="sidebar" id="sidebar">
+    <div class="header">
+      <div class="avatar" id="myAvatar"></div>
+      <div class="user-info">
+        <h2 id="myName"></h2>
+        <p>онлайн</p>
+      </div>
+    </div>
+    <div class="online-list" id="onlineList">
+      <div style="padding: 20px; color: var(--text-muted); text-align: center;">Загрузка пользователей...</div>
+    </div>
+  </div>
+  <div class="chat">
+    <div class="chat-header">
+      <div class="avatar" style="background:#5288c1">#</div>
+      <div>
+        <h2>Общий чат</h2>
+        <p id="onlineCount" style="font-size:13px; color: var(--text-muted)">0 участников</p>
+      </div>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="input-area">
+      <textarea id="messageInput" placeholder="Напишите сообщение..." rows="1"></textarea>
+      <button class="send" id="sendBtn" onclick="sendMessage()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'browser_messenger_v1';
+const USERS_KEY = 'browser_messenger_users';
+const HEARTBEAT_INTERVAL = 5000;
+const CLEANUP_INTERVAL = 15000;
+
+let currentUser = null;
+let lastMessageId = 0;
+let heartbeatTimer = null;
+
+function getMessages() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  } catch { return []; }
+}
+
+function saveMessages(messages) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-500))); // keep last 500
+}
+
+function getUsers() {
+  try {
+    const users = JSON.parse(localStorage.getItem(USERS_KEY) || '{}');
+    const now = Date.now();
+    // cleanup stale users (no heartbeat for 20s)
+    Object.keys(users).forEach(name => {
+      if (now - users[name] > 20000) delete users[name];
+    });
+    return users;
+  } catch { return {}; }
+}
+
+function updateUserHeartbeat() {
+  if (!currentUser) return;
+  const users = getUsers();
+  users[currentUser] = Date.now();
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+function joinChat() {
+  const input = document.getElementById('usernameInput');
+  const name = input.value.trim();
+  if (!name) {
+    input.focus();
+    return;
+  }
+  currentUser = name;
+  document.getElementById('myName').textContent = name;
+  document.getElementById('myAvatar').textContent = name.charAt(0).toUpperCase();
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  
+  updateUserHeartbeat();
+  loadMessages();
+  startHeartbeat();
+  renderOnlineUsers();
+  
+  // Listen for storage changes (other tabs)
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY) loadMessages();
+    if (e.key === USERS_KEY) renderOnlineUsers();
+  });
+  
+  // Polling fallback
+  setInterval(() => {
+    loadMessages();
+    renderOnlineUsers();
+  }, 2000);
+}
+
+function startHeartbeat() {
+  updateUserHeartbeat();
+  heartbeatTimer = setInterval(updateUserHeartbeat, HEARTBEAT_INTERVAL);
+}
+
+function loadMessages() {
+  const messages = getMessages();
+  const container = document.getElementById('messages');
+  const wasAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 100;
+  
+  container.innerHTML = '';
+  messages.forEach(msg => {
+    const div = document.createElement('div');
+    div.className = `message ${msg.user === currentUser ? 'own' : 'other'}`;
+    div.innerHTML = `
+      ${msg.user !== currentUser ? `<strong style="display:block; margin-bottom:2px; font-size:13px; color:#5288c1">${escapeHtml(msg.user)}</strong>` : ''}
+      <div>${escapeHtml(msg.text)}</div>
+      <div class="meta">${formatTime(msg.time)}</div>
+    `;
+    container.appendChild(div);
+  });
+  
+  if (wasAtBottom || messages.length === 0) {
+    container.scrollTop = container.scrollHeight;
+  }
+  
+  if (messages.length > lastMessageId) {
+    lastMessageId = messages.length;
+  }
+}
+
+function renderOnlineUsers() {
+  const users = getUsers();
+  const list = document.getElementById('onlineList');
+  const count = Object.keys(users).length;
+  document.getElementById('onlineCount').textContent = `${count} участник${count === 1 ? '' : count < 5 ? 'а' : 'ов'}`;
+  
+  list.innerHTML = '';
+  Object.keys(users).sort().forEach(name => {
+    const div = document.createElement('div');
+    div.className = 'online-user';
+    div.innerHTML = `
+      <div class="avatar-wrapper">
+        <div class="avatar">${name.charAt(0).toUpperCase()}</div>
+        <div class="status"></div>
+      </div>
+      <div>
+        <div style="font-weight:500">${escapeHtml(name)}</div>
+        <div style="font-size:12px; color: var(--text-muted)">онлайн</div>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+  
+  if (Object.keys(users).length === 0) {
+    list.innerHTML = '<div style="padding:20px; color:var(--text-muted); text-align:center">Никого нет онлайн</div>';
+  }
+}
+
+function sendMessage() {
+  const input = document.getElementById('messageInput');
+  const text = input.value.trim();
+  if (!text || !currentUser) return;
+  
+  const messages = getMessages();
+  messages.push({
+    user: currentUser,
+    text: text,
+    time: Date.now()
+  });
+  saveMessages(messages);
+  input.value = '';
+  input.style.height = 'auto';
+  loadMessages();
+  input.focus();
+}
+
+function formatTime(timestamp) {
+  const date = new Date(timestamp);
+  return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// Auto-resize textarea
+const textarea = document.getElementById('messageInput');
+textarea.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+textarea.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// Focus on load
+document.getElementById('usernameInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') joinChat();
+});
+</script>
+</body>
+</html>
