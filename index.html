@@ -1,1 +1,633 @@
-WILL_BE_REPLACED
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#5288c1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Мессенджер">
+<title>Браузерный Мессенджер</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235288c1'/%3E%3Cpath fill='white' d='M18 22h28a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H30l-8 8v-8h-4a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235288c1'/%3E%3Cpath fill='white' d='M18 22h28a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H30l-8 8v-8h-4a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #0e1621;
+  --panel: #17212b;
+  --accent: #5288c1;
+  --text: #ffffff;
+  --text-muted: #8b9bb4;
+  --message-own: #2b5278;
+  --message-other: #182533;
+  --border: #0e1621;
+  --input-bg: #242f3d;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+.app { display: flex; height: 100%; }
+.sidebar {
+  width: 320px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease;
+}
+.header {
+  padding: 16px 20px;
+  background: #1c2733;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.avatar {
+  width: 42px; height: 42px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600; font-size: 18px; flex-shrink: 0;
+  color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+.user-info { flex: 1; }
+.user-info h2 { font-size: 16px; font-weight: 500; }
+.user-info p { font-size: 13px; color: var(--text-muted); }
+.section-title {
+  padding: 12px 20px 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.section-title button {
+  background: none; border: none; color: var(--accent);
+  cursor: pointer; font-size: 18px; padding: 0 4px;
+}
+.list { flex: 1; overflow-y: auto; padding: 4px 0; }
+.item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 20px; cursor: pointer; transition: background 0.2s;
+}
+.item:hover, .item.active { background: rgba(255,255,255,0.06); }
+.item .avatar { width: 36px; height: 36px; font-size: 14px; }
+.item-info { flex: 1; min-width: 0; }
+.item-info .name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-info .sub { font-size: 12px; color: var(--text-muted); }
+.status {
+  width: 10px; height: 10px; border-radius: 50%; background: #4caf50;
+  position: absolute; bottom: 0; right: 0; border: 2px solid var(--panel);
+}
+.avatar-wrapper { position: relative; }
+.chat { flex: 1; display: flex; flex-direction: column; background: var(--bg); min-width: 0; }
+.chat-header {
+  padding: 14px 16px; background: #1c2733;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+}
+.menu-btn, .settings-btn {
+  background: none; border: none; color: var(--text);
+  font-size: 22px; cursor: pointer; padding: 4px 8px; border-radius: 8px;
+}
+.menu-btn:hover, .settings-btn:hover { background: rgba(255,255,255,0.08); }
+.menu-btn { display: none; }
+.messages {
+  flex: 1; overflow-y: auto; padding: 16px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.message {
+  max-width: 80%; padding: 8px 12px; border-radius: 12px;
+  font-size: 15px; line-height: 1.4; position: relative; word-wrap: break-word;
+}
+.message.own { align-self: flex-end; background: var(--message-own); border-bottom-right-radius: 4px; }
+.message.other { align-self: flex-start; background: var(--message-other); border-bottom-left-radius: 4px; }
+.message .meta { font-size: 11px; color: var(--text-muted); margin-top: 4px; display: flex; justify-content: space-between; align-items: center; }
+.reactions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.reaction {
+  background: rgba(255,255,255,0.1); border-radius: 12px; padding: 2px 6px;
+  font-size: 13px; cursor: pointer; user-select: none;
+}
+.reaction:hover { background: rgba(255,255,255,0.18); }
+.input-area {
+  padding: 12px 16px; background: #1c2733;
+  border-top: 1px solid var(--border);
+  display: flex; gap: 8px; align-items: flex-end;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+textarea {
+  flex: 1; background: var(--input-bg); border: none; border-radius: 20px;
+  padding: 12px 16px; color: var(--text); font-size: 15px;
+  resize: none; max-height: 120px; outline: none; font-family: inherit;
+}
+.icon-btn {
+  background: none; border: none; color: var(--text-muted); cursor: pointer;
+  width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+button.send {
+  background: var(--accent); border: none; width: 42px; height: 42px;
+  border-radius: 50%; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.login-screen {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; align-items: center; justify-content: center; z-index: 100;
+  padding: 20px;
+}
+.login-box { background: var(--panel); padding: 40px; border-radius: 16px; width: 100%; max-width: 360px; text-align: center; }
+.login-box h1 { margin-bottom: 8px; font-size: 24px; }
+.login-box p { color: var(--text-muted); margin-bottom: 24px; }
+.login-box input {
+  width: 100%; padding: 14px 16px; border-radius: 12px; border: none;
+  background: var(--input-bg); color: var(--text); font-size: 16px; margin-bottom: 16px; outline: none;
+}
+.login-box button, .settings-panel button {
+  width: 100%; padding: 14px; background: var(--accent); border: none;
+  border-radius: 12px; color: white; font-size: 16px; font-weight: 500; cursor: pointer; margin-top: 8px;
+}
+.emoji-picker {
+  position: absolute; bottom: 80px; right: 16px;
+  background: #1c2733; border-radius: 12px; padding: 10px;
+  display: none; grid-template-columns: repeat(8, 1fr); gap: 4px;
+  max-width: 280px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); z-index: 20;
+}
+.emoji-picker.show { display: grid; }
+.emoji-picker span { font-size: 22px; cursor: pointer; text-align: center; padding: 4px; border-radius: 6px; }
+.emoji-picker span:hover { background: rgba(255,255,255,0.1); }
+.empty { padding: 40px; text-align: center; color: var(--text-muted); }
+.logout-btn, .settings-link {
+  background: none; border: none; color: var(--text-muted); cursor: pointer;
+  font-size: 13px; padding: 4px 8px; border-radius: 6px;
+}
+.logout-btn:hover, .settings-link:hover { color: #ff6b6b; background: rgba(255,107,107,0.1); }
+.overlay {
+  display: none;
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 40;
+}
+.settings-panel {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  display: none; align-items: center; justify-content: center; z-index: 200;
+  padding: 20px;
+}
+.settings-panel.show { display: flex; }
+.settings-box {
+  background: var(--panel); padding: 24px; border-radius: 16px; width: 100%; max-width: 400px;
+}
+.settings-box h2 { margin-bottom: 16px; }
+.settings-box label { display: block; margin: 12px 0 6px; font-size: 14px; color: var(--text-muted); }
+.settings-box input[type="text"] {
+  width: 100%; padding: 12px; border-radius: 10px; border: none;
+  background: var(--input-bg); color: var(--text); font-size: 15px;
+}
+.settings-box .row { display: flex; align-items: center; justify-content: space-between; margin: 12px 0; }
+@media (max-width: 768px) {
+  .menu-btn { display: flex; align-items: center; justify-content: center; }
+  .sidebar {
+    position: fixed; top: 0; left: 0; height: 100%; z-index: 50;
+    transform: translateX(-100%);
+    width: 85%; max-width: 320px;
+  }
+  .sidebar.open { transform: translateX(0); }
+  .overlay.open { display: block; }
+  .message { max-width: 85%; }
+  .chat-header h2 { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <h1>Браузерный Мессенджер</h1>
+    <p>Введите имя, чтобы начать общение</p>
+    <input type="text" id="usernameInput" placeholder="Ваше имя" maxlength="20">
+    <button onclick="joinChat()">Присоединиться</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<div class="app" id="app" style="display:none">
+  <div class="sidebar" id="sidebar">
+    <div class="header">
+      <div class="avatar" id="myAvatar"></div>
+      <div class="user-info">
+        <h2 id="myName"></h2>
+        <p>онлайн</p>
+      </div>
+      <button class="logout-btn" onclick="logout()" title="Сменить имя">Выйти</button>
+    </div>
+    <div class="section-title">Комнаты <button onclick="createRoom()" title="Создать комнату">+</button></div>
+    <div class="list" id="roomsList"></div>
+    <div class="section-title">Пользователи онлайн</div>
+    <div class="list" id="usersList"></div>
+    <div style="padding: 12px 20px; border-top: 1px solid var(--border); display:flex; gap:8px;">
+      <button onclick="openSettings()" style="flex:1; padding:10px; background:var(--input-bg); border:none; border-radius:10px; color:var(--text); cursor:pointer;">⚙️ Настройки</button>
+      <button onclick="installApp()" style="flex:1; padding:10px; background:var(--accent); border:none; border-radius:10px; color:white; cursor:pointer;">📲 Установить</button>
+    </div>
+  </div>
+  <div class="chat">
+    <div class="chat-header">
+      <button class="menu-btn" onclick="toggleSidebar()" title="Меню">☰</button>
+      <div class="avatar" id="chatAvatar">#</div>
+      <div style="flex:1; min-width:0">
+        <h2 id="chatTitle">Общий чат</h2>
+        <p id="chatSub" style="font-size:13px; color: var(--text-muted)">публичная комната</p>
+      </div>
+      <button class="settings-btn" onclick="openSettings()" title="Настройки">⚙️</button>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="input-area">
+      <button class="icon-btn" onclick="toggleEmoji()" title="Эмодзи">😊</button>
+      <textarea id="messageInput" placeholder="Напишите сообщение..." rows="1"></textarea>
+      <button class="send" onclick="sendMessage()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+    <div class="emoji-picker" id="emojiPicker"></div>
+  </div>
+</div>
+
+<div class="settings-panel" id="settingsPanel">
+  <div class="settings-box">
+    <h2>Настройки</h2>
+    <label>Ваше имя</label>
+    <input type="text" id="settingsName" maxlength="20">
+    <div class="row">
+      <span>Звук уведомлений</span>
+      <input type="checkbox" id="soundToggle" checked>
+    </div>
+    <button onclick="saveSettings()">Сохранить</button>
+    <button onclick="clearAllData()" style="background:#c0392b; margin-top:8px;">Очистить все данные</button>
+    <button onclick="closeSettings()" style="background:var(--input-bg); color:var(--text); margin-top:8px;">Закрыть</button>
+    <p style="margin-top:16px; font-size:13px; color:var(--text-muted); text-align:center;">
+      Чтобы установить на рабочий стол / домашний экран — нажмите «Установить» или в меню браузера «Добавить на главный экран».
+    </p>
+  </div>
+</div>
+
+<script>
+const USERS_KEY = 'bm_users';
+const ROOMS_KEY = 'bm_rooms';
+const USERNAME_KEY = 'bm_username';
+const SOUND_KEY = 'bm_sound';
+const HEARTBEAT = 5000;
+
+let currentUser = null;
+let currentRoom = 'general';
+let lastSeen = {};
+let deferredPrompt = null;
+
+const EMOJIS = ['😀','😂','😍','😎','😊','😢','😡','👍','👎','❤️','🔥','🎉','✨','💯','🙏','👏','🤔','😴','🥳','🚀'];
+
+function hashColor(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  const h = Math.abs(hash) % 360;
+  return `hsl(${h}, 55%, 45%)`;
+}
+
+function getAvatarStyle(name) {
+  return `background: ${hashColor(name)}`;
+}
+
+function getUsers() {
+  try {
+    const users = JSON.parse(localStorage.getItem(USERS_KEY) || '{}');
+    const now = Date.now();
+    Object.keys(users).forEach(n => { if (now - users[n] > 20000) delete users[n]; });
+    return users;
+  } catch { return {}; }
+}
+
+function updateHeartbeat() {
+  if (!currentUser) return;
+  const users = getUsers();
+  users[currentUser] = Date.now();
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+function getRooms() {
+  try {
+    let rooms = JSON.parse(localStorage.getItem(ROOMS_KEY) || '[]');
+    if (!rooms.find(r => r.id === 'general')) {
+      rooms.unshift({ id: 'general', name: 'Общий чат', type: 'room' });
+      localStorage.setItem(ROOMS_KEY, JSON.stringify(rooms));
+    }
+    return rooms;
+  } catch { return [{ id: 'general', name: 'Общий чат', type: 'room' }]; }
+}
+
+function saveRooms(rooms) { localStorage.setItem(ROOMS_KEY, JSON.stringify(rooms)); }
+
+function getMessages(roomId) {
+  try { return JSON.parse(localStorage.getItem('bm_msg_' + roomId) || '[]'); }
+  catch { return []; }
+}
+
+function saveMessages(roomId, msgs) {
+  localStorage.setItem('bm_msg_' + roomId, JSON.stringify(msgs.slice(-300)));
+}
+
+function playSound() {
+  if (localStorage.getItem(SOUND_KEY) === 'off') return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.1, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+    o.start(); o.stop(ctx.currentTime + 0.3);
+  } catch {}
+}
+
+function joinChat(name) {
+  if (!name) name = document.getElementById('usernameInput').value.trim();
+  if (!name) return;
+  currentUser = name;
+  localStorage.setItem(USERNAME_KEY, name);
+  document.getElementById('myName').textContent = name;
+  const av = document.getElementById('myAvatar');
+  av.textContent = name[0].toUpperCase();
+  av.style.cssText = getAvatarStyle(name);
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+
+  updateHeartbeat();
+  renderSidebar();
+  openRoom('general');
+  setInterval(updateHeartbeat, HEARTBEAT);
+  setInterval(() => { renderSidebar(); checkNewMessages(); }, 2000);
+
+  window.addEventListener('storage', () => {
+    renderSidebar();
+    loadMessages();
+  });
+
+  initEmoji();
+}
+
+function logout() {
+  localStorage.removeItem(USERNAME_KEY);
+  location.reload();
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function openSettings() {
+  document.getElementById('settingsName').value = currentUser || '';
+  document.getElementById('soundToggle').checked = localStorage.getItem(SOUND_KEY) !== 'off';
+  document.getElementById('settingsPanel').classList.add('show');
+  closeSidebar();
+}
+
+function closeSettings() {
+  document.getElementById('settingsPanel').classList.remove('show');
+}
+
+function saveSettings() {
+  const newName = document.getElementById('settingsName').value.trim();
+  if (newName && newName !== currentUser) {
+    localStorage.setItem(USERNAME_KEY, newName);
+    location.reload();
+    return;
+  }
+  localStorage.setItem(SOUND_KEY, document.getElementById('soundToggle').checked ? 'on' : 'off');
+  closeSettings();
+}
+
+function clearAllData() {
+  if (!confirm('Удалить все сообщения, комнаты и данные? Это действие нельзя отменить.')) return;
+  const keys = Object.keys(localStorage);
+  keys.forEach(k => { if (k.startsWith('bm_')) localStorage.removeItem(k); });
+  location.reload();
+}
+
+function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+  } else {
+    alert('Чтобы установить приложение:\n\n• На телефоне: меню браузера → «Добавить на главный экран»\n• На компьютере (Chrome/Edge): иконка установки в адресной строке или меню → «Установить приложение»');
+  }
+}
+
+function initEmoji() {
+  const picker = document.getElementById('emojiPicker');
+  picker.innerHTML = EMOJIS.map(e => `<span onclick="insertEmoji('${e}')">${e}</span>`).join('');
+}
+
+function toggleEmoji() {
+  document.getElementById('emojiPicker').classList.toggle('show');
+}
+
+function insertEmoji(e) {
+  const input = document.getElementById('messageInput');
+  input.value += e;
+  input.focus();
+  document.getElementById('emojiPicker').classList.remove('show');
+}
+
+function renderSidebar() {
+  const rooms = getRooms();
+  const roomsEl = document.getElementById('roomsList');
+  roomsEl.innerHTML = rooms.filter(r => r.type === 'room').map(r => `
+    <div class="item ${r.id === currentRoom ? 'active' : ''}" onclick="openRoom('${r.id}'); closeSidebar();">
+      <div class="avatar" style="${getAvatarStyle(r.name)}">#</div>
+      <div class="item-info"><div class="name">${escapeHtml(r.name)}</div></div>
+    </div>
+  `).join('') || '<div class="empty">Нет комнат</div>';
+
+  const users = getUsers();
+  const usersEl = document.getElementById('usersList');
+  usersEl.innerHTML = Object.keys(users).sort().map(name => `
+    <div class="item" onclick="openDM('${escapeHtml(name)}'); closeSidebar();">
+      <div class="avatar-wrapper">
+        <div class="avatar" style="${getAvatarStyle(name)}">${name[0].toUpperCase()}</div>
+        <div class="status"></div>
+      </div>
+      <div class="item-info">
+        <div class="name">${escapeHtml(name)}${name === currentUser ? ' (вы)' : ''}</div>
+        <div class="sub">онлайн</div>
+      </div>
+    </div>
+  `).join('') || '<div class="empty">Никого нет онлайн</div>';
+}
+
+function openRoom(id) {
+  currentRoom = id;
+  const rooms = getRooms();
+  const room = rooms.find(r => r.id === id) || { name: 'Чат', type: 'room' };
+  document.getElementById('chatTitle').textContent = room.name;
+  document.getElementById('chatSub').textContent = room.type === 'dm' ? 'личный чат' : 'публичная комната';
+  const av = document.getElementById('chatAvatar');
+  av.textContent = room.type === 'dm' ? room.name[0] : '#';
+  av.style.cssText = getAvatarStyle(room.name);
+  loadMessages();
+  renderSidebar();
+  document.getElementById('emojiPicker').classList.remove('show');
+}
+
+function openDM(other) {
+  if (other === currentUser) return;
+  const id = [currentUser, other].sort().join('_');
+  let rooms = getRooms();
+  if (!rooms.find(r => r.id === id)) {
+    rooms.push({ id, name: other, type: 'dm', members: [currentUser, other] });
+    saveRooms(rooms);
+  }
+  openRoom(id);
+}
+
+function createRoom() {
+  const name = prompt('Название новой комнаты:');
+  if (!name || !name.trim()) return;
+  const id = 'room_' + Date.now();
+  const rooms = getRooms();
+  rooms.push({ id, name: name.trim(), type: 'room' });
+  saveRooms(rooms);
+  openRoom(id);
+  closeSidebar();
+}
+
+function loadMessages() {
+  const msgs = getMessages(currentRoom);
+  const container = document.getElementById('messages');
+  const wasBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 120;
+  container.innerHTML = '';
+  msgs.forEach((msg, i) => {
+    const div = document.createElement('div');
+    div.className = `message ${msg.user === currentUser ? 'own' : 'other'}`;
+    const reactions = msg.reactions || {};
+    const reactsHtml = Object.entries(reactions).map(([e, users]) =>
+      `<span class="reaction" onclick="toggleReaction(${i}, '${e}')">${e} ${users.length}</span>`
+    ).join('');
+    div.innerHTML = `
+      ${msg.user !== currentUser ? `<strong style="display:block;margin-bottom:2px;font-size:13px;color:#5288c1">${escapeHtml(msg.user)}</strong>` : ''}
+      <div>${escapeHtml(msg.text)}</div>
+      <div class="meta">
+        <span>${formatTime(msg.time)}</span>
+        <span style="cursor:pointer" onclick="addReactionPrompt(${i})">+</span>
+      </div>
+      ${reactsHtml ? `<div class="reactions">${reactsHtml}</div>` : ''}
+    `;
+    container.appendChild(div);
+  });
+  if (wasBottom || msgs.length === 0) container.scrollTop = container.scrollHeight;
+  lastSeen[currentRoom] = msgs.length;
+}
+
+function checkNewMessages() {
+  const msgs = getMessages(currentRoom);
+  if (msgs.length > (lastSeen[currentRoom] || 0)) {
+    if (document.hidden) playSound();
+    loadMessages();
+  }
+}
+
+function sendMessage() {
+  const input = document.getElementById('messageInput');
+  const text = input.value.trim();
+  if (!text || !currentUser) return;
+  const msgs = getMessages(currentRoom);
+  msgs.push({ user: currentUser, text, time: Date.now(), reactions: {} });
+  saveMessages(currentRoom, msgs);
+  input.value = '';
+  input.style.height = 'auto';
+  loadMessages();
+  input.focus();
+}
+
+function toggleReaction(msgIndex, emoji) {
+  const msgs = getMessages(currentRoom);
+  const msg = msgs[msgIndex];
+  if (!msg) return;
+  msg.reactions = msg.reactions || {};
+  msg.reactions[emoji] = msg.reactions[emoji] || [];
+  const arr = msg.reactions[emoji];
+  const idx = arr.indexOf(currentUser);
+  if (idx >= 0) arr.splice(idx, 1);
+  else arr.push(currentUser);
+  if (arr.length === 0) delete msg.reactions[emoji];
+  saveMessages(currentRoom, msgs);
+  loadMessages();
+}
+
+function addReactionPrompt(msgIndex) {
+  const e = prompt('Эмодзи для реакции (например 👍):');
+  if (e && e.trim()) toggleReaction(msgIndex, e.trim()[0] || e.trim());
+}
+
+function formatTime(ts) {
+  return new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}
+
+function escapeHtml(t) {
+  const d = document.createElement('div');
+  d.textContent = t;
+  return d.innerHTML;
+}
+
+document.getElementById('messageInput').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+document.getElementById('messageInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+document.getElementById('usernameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') joinChat();
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.emoji-picker') && !e.target.closest('.icon-btn')) {
+    document.getElementById('emojiPicker').classList.remove('show');
+  }
+});
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+function tryAutoLogin() {
+  const saved = localStorage.getItem(USERNAME_KEY);
+  if (saved) {
+    joinChat(saved);
+    return true;
+  }
+  return false;
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', tryAutoLogin);
+} else {
+  tryAutoLogin();
+}
+</script>
+</body>
+</html>
